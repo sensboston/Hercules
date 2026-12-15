@@ -178,6 +178,9 @@ The game detects this pattern, keeps the button held anyway and shows a one-time
 ### Touch Controls
 On touchscreen devices, on-screen virtual controls activate automatically with responsive directional input and action buttons.
 
+## Extras
+The main menu has an **Extras** page with all the game's movies (thumbnail, title, length). Pick one to play it; any button, Esc or a tap closes it and returns to the list. The movies are the `.ETV` files in `DATA/`; each one is downloaded on first play and then served from the offline cache.
+
 ---
 
 ## Credits
