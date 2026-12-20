@@ -3975,7 +3975,7 @@ registerProcessor("hercules-mixer", HerculesMixer);`;
           console.warn("AudioWorklet addModule timed out, falling back to ScriptProcessor");
           startScriptProcessor();
         }
-      }, 1200);
+      }, 2500);
       audioCtx.audioWorklet.addModule(dataUri).then(() => {
         clearTimeout(workletTimer);
         if (workletFailed) return;
@@ -4030,6 +4030,19 @@ registerProcessor("hercules-mixer", HerculesMixer);`;
   }
   function audioBlocked() {
     return !audioCtx || audioCtx.state !== "running";
+  }
+  /** Resolves once the context runs and the mixer is up (AudioWorklet or its fallback), or after ms. A cold start on a
+   *  phone can take seconds; a movie started before that loses its sound. */
+  function audioReady(ms) {
+    const t0 = performance.now();
+    return new Promise((resolve) => {
+      const check = () => {
+        const ok = !!audioCtx && audioCtx.state === "running" && (workletReady || workletFailed);
+        if (ok || performance.now() - t0 >= ms || !audioCtx) resolve(ok);
+        else setTimeout(check, 30);
+      };
+      check();
+    });
   }
   function unlockAudio() {
     const p = resumeAudio();
@@ -60798,10 +60811,8 @@ Full log:
     if (state !== "ready") return;
     state = "starting";
     try {
-      await Promise.race([
-        resumeAudio(),
-        new Promise((resolve) => setTimeout(resolve, 150))
-      ]);
+      resumeAudio();
+      await audioReady(3e3);
     } catch {
     }
     setStatus("Starting\u2026");
