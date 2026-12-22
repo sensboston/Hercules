@@ -7,13 +7,15 @@
  *   are fetched (the page also pre-fetches all of them) and then always served from the cache "hercules-data-v1",
  *   which is kept across versions - an update never downloads the game data again.
  * - Range requests (the <audio> element asks for byte ranges of the MP3s) are answered from the cached file. */
-const VERSION = "1.0.12";
+const VERSION = "1.0.13";
 const SHELL_CACHE = "hercules-shell-" + VERSION; // versioned shell cache ensures clean atomic updates
 const DATA_CACHE = "hercules-data-v1";
 const SHELL_TIMEOUT = 4000;
 const SHELL = ["./", "index.html", "hercules.js", "manifest.webmanifest", "favicon.ico",
   "icons/favicon-32.png", "icons/favicon-16.png", "icons/icon-192.png", "icons/icon-512.png",
   "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
+// The intro movies played right after the start tap come with the app, into the data cache.
+const BOOT_DATA = ["DATA/1.ETV", "DATA/2.ETV", "DATA/3.ETV"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
@@ -32,6 +34,17 @@ self.addEventListener("install", (event) => {
             await cache.put(new Request("index.html", { cache: "reload" }), res.clone()).catch(() => {});
           }
         }
+      } catch (err) {
+        console.warn("[sw] pre-cache failed for", u, err);
+      }
+    }));
+    const data = await caches.open(DATA_CACHE);
+    await Promise.all(BOOT_DATA.map(async (u) => {
+      try {
+        const key = new URL(u, self.registration.scope).href;
+        if (await data.match(key, { ignoreSearch: true, ignoreVary: true })) return;
+        const res = await fetch(new Request(key, { cache: "reload" }));
+        if (res.ok && res.status === 200) await data.put(key, res);
       } catch (err) {
         console.warn("[sw] pre-cache failed for", u, err);
       }
