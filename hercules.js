@@ -60807,6 +60807,15 @@ Full log:
       setTimeout(() => showQuitScreen({ host: screenWrap, pictureRect, onPlayAgain: () => location.reload() }), 150);
     }, 250);
   }
+  /** An app on the home screen may play sound without a gesture (Chrome autoplay policy): try to bring audio up at
+   *  once and skip the start tap; if the browser keeps it suspended, the tap screen stays. */
+  async function autoStart() {
+    try {
+      resumeAudio();
+    } catch {
+    }
+    if (await audioReady(1500) && state === "ready") start();
+  }
   async function start() {
     if (state !== "ready") return;
     state = "starting";
@@ -60932,6 +60941,7 @@ Full log:
     setStatus(MOBILE ? "" : "Game data loaded. Click the screen or press Enter to start.", "success");
     startScreen();
     saveOffline();
+    if (isStandalone()) autoStart();
     if (/^(1|training)$/.test(new URLSearchParams(location.search).get("AUTOPLAY") || "") || new URLSearchParams(location.search).get("walkthrough")) start();
   }
   load();
