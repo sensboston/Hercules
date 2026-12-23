@@ -59953,7 +59953,7 @@ build ${s.build || "?"}`;
   var MOBILE = urlParams.get("touch") === "1" || urlParams.get("touch") !== "0" && (!!globalThis.matchMedia?.("(pointer: coarse)").matches || !!globalThis.matchMedia?.("(display-mode: standalone)").matches || !!globalThis.matchMedia?.("(display-mode: fullscreen)").matches || "ontouchstart" in globalThis || navigator.maxTouchPoints > 0);
   var DESKTOP = !MOBILE;
   if (DESKTOP) document.documentElement.classList.add("desktop");
-  var BUILD = "1.0.1";
+  var BUILD = "1.1.0";
   var FE_PLAY2 = 5;
   var FE_PROPS3 = 4;
   var touch = null;
