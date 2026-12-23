@@ -58018,7 +58018,7 @@ void main()
       }
     }
     menuMove(d) {
-      const items = this.items(), i = items.indexOf(this.vsel), n = Math.max(0, Math.min(items.length - 1, i + d));
+      const items = this.items(), i = Math.max(0, items.indexOf(this.vsel)), n = ((i + d) % items.length + items.length) % items.length;
       if (n === i) return;
       this.E.fe_snd(this.F, d < 0 ? 769 : 768);
       this.vsel = items[n];
@@ -58063,7 +58063,7 @@ void main()
       } else this.setScreen("");
     }
     move(d) {
-      const n = Math.max(0, Math.min(ITEMS.length - 1, this.sub + d));
+      const n = ((this.sub + d) % ITEMS.length + ITEMS.length) % ITEMS.length;
       if (n === this.sub) return;
       this.sub = n;
       this.E.fe_snd(this.F, d < 0 ? 769 : 768);
