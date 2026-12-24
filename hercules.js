@@ -59971,7 +59971,7 @@ build ${s.build || "?"}`;
   var MOBILE = urlParams.get("touch") === "1" || urlParams.get("touch") !== "0" && (!!globalThis.matchMedia?.("(pointer: coarse)").matches || !!globalThis.matchMedia?.("(display-mode: standalone)").matches || !!globalThis.matchMedia?.("(display-mode: fullscreen)").matches || "ontouchstart" in globalThis || navigator.maxTouchPoints > 0);
   var DESKTOP = !MOBILE;
   if (DESKTOP) document.documentElement.classList.add("desktop");
-  var BUILD = "1.1.2";
+  var BUILD = "1.1.3";
   var FE_PLAY2 = 5;
   var FE_PROPS3 = 4;
   var touch = null;
@@ -60692,6 +60692,7 @@ Full log:
         wt.afterFrame();
       }
       setVideoActive(bm_mode() === 0);
+      updateWakeLock(bm_mode() === 0 || bm_mode() === FE_PLAY2 && !wt.open);
       pumpAudio();
       if (touch) {
         const mode = bm_mode();
@@ -60827,6 +60828,30 @@ Full log:
   }
   /** An app on the home screen may play sound without a gesture (Chrome autoplay policy): try to bring audio up at
    *  once and skip the start tap; if the browser keeps it suspended, the tap screen stays. */
+  /** Keeps the screen from dimming while a movie plays or a level runs; menus and pause let it sleep as usual. */
+  var wakeLock = null, wakeBusy = false, wakeRetry = 0;
+  function updateWakeLock(want) {
+    if (!navigator.wakeLock) return;
+    want = want && document.visibilityState === "visible";
+    if (want && !wakeLock && !wakeBusy && performance.now() >= wakeRetry) {
+      wakeBusy = true;
+      navigator.wakeLock.request("screen").then((l) => {
+        wakeLock = l;
+        l.addEventListener("release", () => {
+          if (wakeLock === l) wakeLock = null;
+        });
+      }).catch(() => {
+        wakeRetry = performance.now() + 5e3;
+      }).finally(() => {
+        wakeBusy = false;
+      });
+    } else if (!want && wakeLock) {
+      const l = wakeLock;
+      wakeLock = null;
+      l.release().catch(() => {
+      });
+    }
+  }
   var autoStarting = false;
   async function autoStart() {
     autoStarting = true;
