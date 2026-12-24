@@ -4044,6 +4044,24 @@ registerProcessor("hercules-mixer", HerculesMixer);`;
       check();
     });
   }
+  /** Resolves once the audio clock actually moves, or after ms. A context can report "running" while the output
+   *  stream is still opening; a sound started then can be lost. */
+  function audioFlowing(ms) {
+    const t0 = performance.now();
+    let c0 = -1;
+    return new Promise((resolve) => {
+      const check = () => {
+        if (audioCtx && audioCtx.state === "running") {
+          const t = audioCtx.currentTime;
+          if (c0 < 0) c0 = t;
+          else if (t - c0 >= 0.05) return resolve(true);
+        }
+        if (!audioCtx || performance.now() - t0 >= ms) resolve(false);
+        else setTimeout(check, 20);
+      };
+      check();
+    });
+  }
   function unlockAudio() {
     const p = resumeAudio();
     const a = musicPlayer?.audio;
@@ -59953,7 +59971,7 @@ build ${s.build || "?"}`;
   var MOBILE = urlParams.get("touch") === "1" || urlParams.get("touch") !== "0" && (!!globalThis.matchMedia?.("(pointer: coarse)").matches || !!globalThis.matchMedia?.("(display-mode: standalone)").matches || !!globalThis.matchMedia?.("(display-mode: fullscreen)").matches || "ontouchstart" in globalThis || navigator.maxTouchPoints > 0);
   var DESKTOP = !MOBILE;
   if (DESKTOP) document.documentElement.classList.add("desktop");
-  var BUILD = "1.1.0";
+  var BUILD = "1.1.1";
   var FE_PLAY2 = 5;
   var FE_PROPS3 = 4;
   var touch = null;
@@ -60822,6 +60840,7 @@ Full log:
     try {
       resumeAudio();
       await audioReady(3e3);
+      await audioFlowing(3e3);
     } catch {
     }
     setStatus("Starting\u2026");
