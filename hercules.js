@@ -59971,7 +59971,7 @@ build ${s.build || "?"}`;
   var MOBILE = urlParams.get("touch") === "1" || urlParams.get("touch") !== "0" && (!!globalThis.matchMedia?.("(pointer: coarse)").matches || !!globalThis.matchMedia?.("(display-mode: standalone)").matches || !!globalThis.matchMedia?.("(display-mode: fullscreen)").matches || "ontouchstart" in globalThis || navigator.maxTouchPoints > 0);
   var DESKTOP = !MOBILE;
   if (DESKTOP) document.documentElement.classList.add("desktop");
-  var BUILD = "1.1.1";
+  var BUILD = "1.1.2";
   var FE_PLAY2 = 5;
   var FE_PROPS3 = 4;
   var touch = null;
@@ -60827,16 +60827,24 @@ Full log:
   }
   /** An app on the home screen may play sound without a gesture (Chrome autoplay policy): try to bring audio up at
    *  once and skip the start tap; if the browser keeps it suspended, the tap screen stays. */
+  var autoStarting = false;
   async function autoStart() {
+    autoStarting = true;
+    startScreen(offlineNote);
     try {
       resumeAudio();
     } catch {
     }
-    if (await audioReady(1500) && state === "ready") start();
+    const ok = await audioReady(1500);
+    autoStarting = false;
+    if (state !== "ready") return;
+    if (ok) start();
+    else startScreen(offlineNote);
   }
   async function start() {
     if (state !== "ready") return;
     state = "starting";
+    drawMessage(["Disney's Hercules", "Starting\u2026"]);
     try {
       resumeAudio();
       await audioReady(3e3);
@@ -60881,7 +60889,7 @@ Full log:
   }
   function startScreen(extra) {
     if (state !== "ready") return;
-    const lines = ["Disney's Hercules", padSeen ? MOBILE ? "Press A on the controller or tap the picture" : "Press A on the controller, Enter or click here" : MOBILE ? "Tap the picture to start" : "Click here or press Enter to start"];
+    const lines = ["Disney's Hercules", autoStarting ? "Starting\u2026" : padSeen ? MOBILE ? "Press A on the controller or tap the picture" : "Press A on the controller, Enter or click here" : MOBILE ? "Tap the picture to start" : "Click here or press Enter to start"];
     if (extra) lines.push(extra);
     drawMessage(lines);
   }
